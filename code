@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>F-mate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4EFE6;--card:#FFFCF5;--ink:#1F1A14;--muted:#6B6155;--teal:#0E4D4A;--gold:#E9A93B;--line:rgba(31,26,20,.14);--bad:#9A3B2E;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 Manrope,system-ui,sans-serif;min-height:100vh}
+header{padding:20px 20px 8px;display:flex;align-items:baseline;justify-content:space-between}
+h1{font:800 34px/1 Fraunces,Georgia,serif;margin:0;color:var(--teal);letter-spacing:-.02em}
+h1 span{color:var(--gold)}
+.tag{color:var(--muted);font-size:13px}
+nav{display:flex;gap:0;margin:12px 20px 0;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;padding:12px 0;font:600 14px Manrope,sans-serif;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+main{padding:16px 20px 40px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.name{font:800 20px Fraunces,Georgia,serif}
+.score{font:800 30px Fraunces,Georgia,serif;color:var(--teal);text-align:right;line-height:1}
+.score small{display:block;font:600 11px Manrope,sans-serif;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;background:var(--paper)}
+.why{font-size:13px;color:var(--bad);margin:6px 0 0}
+.actions{display:flex;gap:8px;margin-top:12px}
+button.btn{font:700 14px Manrope,sans-serif;border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:4px;padding:10px 16px;cursor:pointer}
+button.btn.ghost{background:none;color:var(--ink)}
+button.btn:disabled{opacity:.35;cursor:not-allowed}
+button.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+form label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+form .sec{font:800 18px Fraunces,Georgia,serif;margin:22px 0 0;border-top:1px solid var(--line);padding-top:16px}
+input[type=text],input[type=number],select{width:100%;font:500 15px Manrope,sans-serif;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(31,26,20,.55);display:none;align-items:center;justify-content:center;padding:24px;z-index:9}
+.modal.open{display:flex}
+.modal .card{max-width:340px;text-align:center;margin:0}
+.modal h2{font:800 30px Fraunces,Georgia,serif;color:var(--teal);margin:4px 0 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>F<span>-</span>mate</h1>
+  <div class="tag" id="cityTag"></div>
+</header>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="discover">Discover</button>
+  <button role="tab" aria-selected="false" data-tab="matches">Matches</button>
+  <button role="tab" aria-selected="false" data-tab="profile">My profile</button>
+</nav>
+<main id="view"></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="card">
+    <div class="tag">Both specs match</div>
+    <h2>It's an F-mate!</h2>
+    <p id="modalText"></p>
+    <button class="btn" id="modalClose">Keep browsing</button>
+  </div>
+</div>
+
+<script>
+const INTERESTS = ["music","movies","gym","cooking","coding","travel","reading","cricket","gaming"];
+
+// Your profile. Stored only in memory for this session.
+let me = {
+  name: "", city: "Satna", budget: 6000, gender: "male",
+  smoking: false, pets: false, sleep: "night", clean: 3, diet: "veg",
+  interests: ["coding","music"],
+  want: { gender: "any", noSmoking: true, petsOk: true, budgetGap: 3000, sameSleep: false, cleanGap: 2 }
+};
+
+// Demo people across cities. likesMe = they already liked your profile.
+let people = [
+  { id:1, name:"Aarav Sharma", city:"Satna", budget:5500, gender:"male", smoking:false, pets:false, sleep:"night", clean:3, diet:"veg", interests:["coding","music","gym"], likesMe:true,
+    want:{gender:"any", noSmoking:true, petsOk:true, budgetGap:3000, sameSleep:false, cleanGap:2} },
+  { id:2, name:"Priya Verma", city:"Satna", budget:7000, gender:"female", smoking:false, pets:true, sleep:"early", clean:5, diet:"veg", interests:["reading","cooking"], likesMe:false,
+    want:{gender:"female", noSmoking:true, petsOk:true, budgetGap:2000, sameSleep:true, cleanGap:1} },
+  { id:3, name:"Rahul Mishra", city:"Satna", budget:6200, gender:"male", smoking:true, pets:false, sleep:"night", clean:2, diet:"nonveg", interests:["gaming","cricket"], likesMe:true,
+    want:{gender:"any", noSmoking:false, petsOk:true, budgetGap:4000, sameSleep:false, cleanGap:3} },
+  { id:4, name:"Neha Tiwari", city:"Indore", budget:6000, gender:"female", smoking:false, pets:false, sleep:"early", clean:4, diet:"veg", interests:["travel","movies"], likesMe:true,
+    want:{gender:"any", noSmoking:true, petsOk:true, budgetGap:3000, sameSleep:false, cleanGap:2} },
+  { id:5, name:"Kunal Joshi", city:"Satna", budget:5800, gender:"male", smoking:false, pets:false, sleep:"night", clean:3, diet:"nonveg", interests:["coding","gaming","movies"], likesMe:true,
+    want:{gender:"male", noSmoking:true, petsOk:false, budgetGap:2500, sameSleep:false, cleanGap:2} },
+  { id:6, name:"Sana Khan", city:"Bhopal", budget:6500, gender:"female", smoking:false, pets:true, sleep:"night", clean:4, diet:"veg", interests:["music","reading"], likesMe:false,
+    want:{gender:"any", noSmoking:true, petsOk:true, budgetGap:3000, sameSleep:false, cleanGap:2} }
+];
+
+let tab = "discover";
+let sent = new Set();
+let matched = new Set();
+let passed = new Set();
+
+// Hard rules: every one must pass. Returns the reasons a seeker's rules fail on the other person.
+function hardFails(seeker, other){
+  const w = seeker.want, fails = [];
+  if (other.city !== seeker.city) fails.push("Different city");
+  if (w.gender !== "any" && other.gender !== w.gender) fails.push("Gender preference");
+  if (w.noSmoking && other.smoking) fails.push("Smoker");
+  if (!w.petsOk && other.pets) fails.push("Has pets");
+  if (Math.abs(seeker.budget - other.budget) > w.budgetGap) fails.push("Rent budget too far apart");
+  if (w.sameSleep && seeker.sleep !== other.sleep) fails.push("Different sleep schedule");
+  if (Math.abs(seeker.clean - other.clean) > w.cleanGap) fails.push("Cleanliness too different");
+  return fails;
+}
+
+// A match needs both people's rules to pass.
+function isMutual(a, b){
+  return hardFails(a, b).length === 0 && hardFails(b, a).length === 0;
+}
+
+// Soft score: how well the two of you line up on everyday habits.
+function compatibility(a, b){
+  const checks = [
+    a.sleep === b.sleep,
+    Math.abs(a.clean - b.clean) <= 1,
+    a.diet === b.diet,
+    Math.abs(a.budget - b.budget) <= 1000,
+    a.interests.some(i => b.interests.includes(i))
+  ];
+  return Math.round(100 * checks.filter(Boolean).length / checks.length);
+}
+
+function chips(p){
+  const out = [
+    p.gender, p.sleep === "early" ? "Early riser" : "Night owl",
+    p.diet === "veg" ? "Vegetarian" : "Non-veg",
+    `Clean ${p.clean}/5`, `Rent ₹${p.budget.toLocaleString("en-IN")}`,
+    p.smoking ? "Smokes" : "Non-smoker", p.pets ? "Has pets" : "No pets"
+  ];
+  return out.map(t => `<span class="chip">${t}</span>`).join("");
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render(){
+  document.getElementById("cityTag").textContent = me.city;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  const v = document.getElementById("view");
+  if (tab === "discover") v.innerHTML = discoverHTML();
+  if (tab === "matches") v.innerHTML = matchesHTML();
+  if (tab === "profile") v.innerHTML = profileHTML();
+}
+
+function discoverHTML(){
+  const list = people.filter(p => p.city === me.city && !passed.has(p.id));
+  if (!list.length) return `<div class="empty">No one in ${esc(me.city)} yet. Check back soon.</div>`;
+  return list.map(p => {
+    const fails = hardFails(me, p).concat(hardFails(p, me).map(f => "They: " + f));
+    const score = compatibility(me, p);
+    let action;
+    if (sent.has(p.id) || matched.has(p.id)) action = `<button class="btn ghost" disabled>${matched.has(p.id) ? "Matched" : "Liked"}</button>`;
+    else if (fails.length) action = `<button class="btn" disabled>Not a match</button>`;
+    else action = `<div class="actions"><button class="btn" data-like="${p.id}">Like</button><button class="btn ghost" data-pass="${p.id}">Pass</button></div>`;
+    return `<div class="card">
+      <div class="row"><div><div class="name">${esc(p.name)}</div><div class="tag">${esc(p.city)}</div></div>
+      <div class="score">${score}%<small>habits match</small></div></div>
+      <div class="chips">${chips(p)}</div>
+      ${fails.length ? `<p class="why">${fails.slice(0,2).map(esc).join(" · ")}</p>` : ""}
+      ${action}
+    </div>`;
+  }).join("");
+}
+
+function matchesHTML(){
+  const list = people.filter(p => matched.has(p.id));
+  if (!list.length) return `<div class="empty">No F-mates yet. Like someone whose rules match both ways.</div>`;
+  return list.map(p => `<div class="card">
+      <div class="row"><div class="name">${esc(p.name)}</div><div class="score">${compatibility(me,p)}%</div></div>
+      <div class="tag">${esc(p.city)} · Rent ₹${p.budget.toLocaleString("en-IN")}</div>
+      <div class="chips">${p.interests.map(i => `<span class="chip">${esc(i)}</span>`).join("")}</div>
+    </div>`).join("");
+}
+
+function profileHTML(){
+  const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v,l]) => `<option value="${v}" ${v===val?"selected":""}>${l}</option>`).join("")}</select>`;
+  return `<form id="profileForm" onsubmit="return false">
+    <label for="pName">Name</label>
+    <input type="text" id="pName" value="${esc(me.name)}" placeholder="Your name">
+    <label for="pCity">City</label>
+    ${sel("pCity", ["Satna","Indore","Bhopal","Delhi","Pune","Bengaluru"].map(c=>[c,c]), me.city)}
+    <label for="pBudget">Rent you can pay (₹ per month)</label>
+    <input type="number" id="pBudget" value="${me.budget}" min="0" step="500">
+    <label for="pGender">I am</label>
+    ${sel("pGender", [["male","Male"],["female","Female"],["other","Other"]], me.gender)}
+    <label for="pSleep">Sleep schedule</label>
+    ${sel("pSleep", [["early","Early riser"],["night","Night owl"]], me.sleep)}
+    <label for="pClean">Cleanliness (1 to 5)</label>
+    <input type="number" id="pClean" value="${me.clean}" min="1" max="5">
+    <label for="pDiet">Food</label>
+    ${sel("pDiet", [["veg","Vegetarian"],["nonveg","Non-veg"]], me.diet)}
+    <label class="check"><input type="checkbox" id="pSmoke" ${me.smoking?"checked":""}> I smoke</label>
+    <label class="check"><input type="checkbox" id="pPets" ${me.pets?"checked":""}> I have pets</label>
+
+    <div class="sec">What I want in a flatmate</div>
+    <label for="wGender">Gender</label>
+    ${sel("wGender", [["any","Any"],["male","Male"],["female","Female"]], me.want.gender)}
+    <label for="wGap">Max rent difference (₹)</label>
+    <input type="number" id="wGap" value="${me.want.budgetGap}" min="0" step="500">
+    <label for="wClean">Max cleanliness difference</label>
+    <input type="number" id="wClean" value="${me.want.cleanGap}" min="0" max="4">
+    <label class="check"><input type="checkbox" id="wNoSmoke" ${me.want.noSmoking?"checked":""}> No smokers</label>
+    <label class="check"><input type="checkbox" id="wPets" ${me.want.petsOk?"checked":""}> Pets are fine</label>
+    <label class="check"><input type="checkbox" id="wSleep" ${me.want.sameSleep?"checked":""}> Same sleep schedule only</label>
+    <div class="actions" style="margin-top:20px"><button class="btn" id="saveBtn">Save profile</button></div>
+  </form>`;
+}
+
+function saveProfile(){
+  const g = id => document.getElementById(id);
+  me.name = g("pName").value.trim() || "You";
+  me.city = g("pCity").value;
+  me.budget = Math.max(0, +g("pBudget").value || 0);
+  me.gender = g("pGender").value;
+  me.sleep = g("pSleep").value;
+  me.clean = Math.min(5, Math.max(1, +g("pClean").value || 3));
+  me.diet = g("pDiet").value;
+  me.smoking = g("pSmoke").checked;
+  me.pets = g("pPets").checked;
+  me.want = {
+    gender: g("wGender").value,
+    budgetGap: Math.max(0, +g("wGap").value || 0),
+    cleanGap: Math.min(4, Math.max(0, +g("wClean").value || 0)),
+    noSmoking: g("wNoSmoke").checked,
+    petsOk: g("wPets").checked,
+    sameSleep: g("wSleep").checked
+  };
+  sent.clear(); matched.clear();
+  tab = "discover";
+  render();
+}
+
+function like(id){
+  const p = people.find(x => x.id === id);
+  if (!p || !isMutual(me, p)) return;
+  if (p.likesMe) {
+    matched.add(p.id);
+    document.getElementById("modalText").textContent =
+      `${p.name} from ${p.city} also fits your rules, and you fit theirs. Compatibility: ${compatibility(me,p)}%.`;
+    document.getElementById("modal").classList.add("open");
+  } else {
+    sent.add(p.id);
+  }
+  render();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.tab) { tab = t.dataset.tab; render(); }
+  else if (t.dataset.like) like(+t.dataset.like);
+  else if (t.dataset.pass) { passed.add(+t.dataset.pass); render(); }
+  else if (t.id === "saveBtn") saveProfile();
+  else if (t.id === "modalClose") document.getElementById("modal").classList.remove("open");
+});
+
+render();
+</script>
+</body>
+</html>
