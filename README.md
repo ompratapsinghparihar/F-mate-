@@ -15,11 +15,5 @@ Features
 • Habits compatibility score (sleep, cleanliness, food, rent, shared interests)
 • Mutual match popup when both sides fit
 
-Run
 
-Open index.html in any browser. No build step needed.
 
-Notes
-
-• Demo data only. Data is kept in memory and resets on refresh.
-• Next steps: backend (auth + database), real-time chat, verification.
